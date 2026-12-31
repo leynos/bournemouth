@@ -51,6 +51,10 @@ make test  # execute the test suite
 
 Run `make help` to see all available targets.
 
+`make lint` also runs `yamllint --strict` over every tracked YAML file and
+`actionlint` over the workflows. Put yamllint 1.38.0
+(`uv tool install 'yamllint==1.38.0'`), actionlint and ShellCheck on `PATH`.
+
 The server exposes a `/login` endpoint that accepts HTTP Basic Auth
 credentials. On success it returns a signed `session` cookie used by the
 middleware to guard all other routes except `/health`. The credentials, session
