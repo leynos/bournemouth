@@ -32,7 +32,7 @@ async def handle_unexpected_error(
     params: dict[str, typing.Any],
 ) -> None:
     """Handle uncaught exceptions with a generic JSON payload."""
-    _logger.exception("unhandled error", exc_info=exc)
+    _logger.error("unhandled error", exc_info=exc)
     resp.status = HTTPStatus.INTERNAL_SERVER_ERROR
     resp.media = {
         "title": (

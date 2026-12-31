@@ -45,7 +45,9 @@ def _msgspec_loads_json_robust(
 
 
 def _dumps(
-    obj: dict[str, typing.Any] | list[typing.Any] | str | int | float | bool | None,
+    # Falcon's JSONHandler calls `dumps(media)` positionally, so this cannot be
+    # keyword-only.
+    obj: dict[str, typing.Any] | list[typing.Any] | str | int | float | bool | None,  # noqa: FBT001
 ) -> str:
     """Encode ``obj`` as JSON using msgspec's encoder."""
     return _ENCODER.encode(obj).decode("utf-8")
