@@ -4,9 +4,9 @@ This guide is for people who call the chat service.
 
 ## Chat over a WebSocket
 
-`/ws/chat` accepts WebSocket connections. Sign in first: send `POST /login`
-with HTTP Basic credentials, and pass the `session` cookie it returns with the
-WebSocket request.
+`/ws/chat` accepts WebSocket connections; before this release it answered 404.
+Sign in first: send `POST /login` with HTTP Basic credentials, and pass the
+`session` cookie it returns with the WebSocket request.
 
 Each message is a JSON object with a `transaction_id`, a `message` and,
 optionally, a `model`. Replies carry the same `transaction_id`, so several

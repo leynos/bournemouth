@@ -9,13 +9,13 @@ the WebSocket wiring. The [README](../README.md) lists the other `make` targets.
 group). `PYTEST_XDIST_WORKERS` sets the number of workers and defaults to
 `auto`.
 
-Each test is limited to one second, fixtures included. In a newly created
-environment, compiling modules during a test can exceed that on a loaded
-machine, so continuous integration sets `UV_COMPILE_BYTECODE=1`.
+By default each test is limited to one second, fixtures included. In a newly
+created environment, compiling modules during a test can exceed that on a
+loaded machine, so continuous integration sets `UV_COMPILE_BYTECODE=1`.
 
 `.github/workflows/test.yml` runs `uv lock --check` and `make test` on a
-GitHub-hosted runner with Python 3.13. It installs `ruff`, `ty` and `pytest` as
-standalone tools at fixed versions, because `make tools` looks for them on
+GitHub-hosted runner with Python 3.13. It installs `ruff==0.17.8`, `ty==0.0.56`
+and `pytest==8.4.0` as standalone tools, because `make tools` looks for them on
 `PATH` and they are not all dependencies in `pyproject.toml`.
 
 ## 2. WebSocket routing
