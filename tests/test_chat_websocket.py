@@ -4,6 +4,7 @@ import asyncio
 import base64
 import typing
 
+import falcon
 import msgspec
 import pytest
 from falcon import asgi, testing
@@ -214,3 +215,24 @@ async def test_websocket_multiplexes_requests(
         assert "b" in content_by_transaction.get("t2", []), (
             f"Missing 'b' content for t2: {content_by_transaction}"
         )
+
+
+@pytest.mark.timeout(5)
+@pytest.mark.asyncio
+async def test_websocket_on_an_unknown_path_is_closed_as_not_found(
+    app: asgi.App, conductor: testing.ASGIConductor
+) -> None:
+    """An HTTP error on a WebSocket closes it with the matching code."""
+    async with AsyncClient(
+        transport=ASGITransport(app=typing.cast("typing.Any", app)),
+        base_url="https://test",
+    ) as client:
+        cookie = await _login(client)
+
+    with pytest.raises(falcon.WebSocketDisconnected) as closed:
+        async with conductor.simulate_ws(
+            "/ws/nowhere", headers={"cookie": f"session={cookie}"}
+        ):
+            pass
+
+    assert closed.value.code == 3404, "expected the socket to close as not found"

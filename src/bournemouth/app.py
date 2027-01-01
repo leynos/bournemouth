@@ -43,6 +43,26 @@ class MissingDependencyError(ValueError):
         super().__init__(f"{dependency_name} is required")
 
 
+class _PerConnectionWebSocket:
+    """Serve a Falcon WebSocket route with one resource per connection.
+
+    ``falcon-pachinko`` only records WebSocket routes; Falcon's router has to
+    be given a responder for the path as well.
+    """
+
+    def __init__(self, app: asgi.App, path: str) -> None:
+        """Remember the application and the path it registered."""
+        self._app = app
+        self._path = path
+
+    async def on_websocket(self, req: asgi.Request, ws: asgi.WebSocket) -> None:
+        """Hand the connection to a resource of its own."""
+        # ``install`` adds the method at run time, so the type does not show it.
+        app = typing.cast("typing.Any", self._app)
+        resource = app.create_websocket_resource(self._path)
+        await resource.on_websocket(req, ws)
+
+
 class PachinkoApp(asgi.App):  # pyright: ignore[reportUntypedBaseClass]
     """Falcon app subclass with ``falcon-pachinko`` support."""
 
@@ -118,6 +138,7 @@ def create_app(
         db_session_factory,
         stream_answer_func=chat_stream_answer,
     )
+    app.add_route("/ws/chat", _PerConnectionWebSocket(app, "/ws/chat"))
     app.add_route("/auth/openrouter-token", OpenRouterTokenResource(db_session_factory))
     app.add_route("/health", HealthResource())
     app.add_route("/login", LoginResource(session, user, password))

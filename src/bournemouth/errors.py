@@ -16,11 +16,17 @@ _logger = logging.getLogger(__name__)
 
 async def handle_http_error(
     req: Request,
-    resp: Response,
+    resp: Response | None,
     exc: HTTPError,
     params: dict[str, typing.Any],
 ) -> None:
-    """Serialize :class:`falcon.HTTPError` exceptions as JSON."""
+    """Serialize :class:`falcon.HTTPError` exceptions as JSON.
+
+    A WebSocket has no response, so the error is raised again for Falcon to
+    close the socket with it.
+    """
+    if resp is None:
+        raise exc
     resp.status = exc.status
     resp.media = {"title": exc.title, "description": exc.description}
 
