@@ -29,6 +29,7 @@ dev = [
   "pytest-httpx>=0.26",
   "freezegun>=1.4",
   "pytest-timeout>=2.4.0",
+  "pytest-xdist",
 ]
 docs = [
   "sphinx>=5.0",

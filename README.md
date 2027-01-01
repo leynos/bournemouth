@@ -51,6 +51,10 @@ make test  # execute the test suite
 
 Run `make help` to see all available targets.
 
+`make test` runs pytest under xdist, one worker per core; set
+`PYTEST_XDIST_WORKERS` to change the number. Continuous integration runs it on
+every pull request and push to `main`.
+
 `make lint` also runs `yamllint --strict` over every tracked YAML file and
 `actionlint` over the workflows. Put yamllint 1.38.0
 (`uv tool install 'yamllint==1.38.0'`), actionlint and ShellCheck on `PATH`.
