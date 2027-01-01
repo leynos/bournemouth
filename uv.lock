@@ -127,7 +127,7 @@ dev = [
     { name = "pytest-httpx", specifier = ">=0.26" },
     { name = "pytest-mock" },
     { name = "pytest-timeout", specifier = ">=2.4.0" },
-    { name = "pytest-xdist" },
+    { name = "pytest-xdist", specifier = ">=3.9,<4" },
 ]
 docs = [
     { name = "sphinx", specifier = ">=5.0" },

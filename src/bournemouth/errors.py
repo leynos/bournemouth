@@ -7,11 +7,13 @@ import typing
 from http import HTTPStatus
 
 if typing.TYPE_CHECKING:  # pragma: no cover
-    from falcon import HTTPError, Request, Response
+    from falcon import HTTPError
+    from falcon.asgi import Request, Response, WebSocket
 
 __all__ = ["handle_http_error", "handle_unexpected_error"]
 
 _logger = logging.getLogger(__name__)
+_WS_INTERNAL_ERROR = 1011
 
 
 async def handle_http_error(
@@ -22,23 +24,42 @@ async def handle_http_error(
 ) -> None:
     """Serialize :class:`falcon.HTTPError` exceptions as JSON.
 
-    A WebSocket has no response, so the error is raised again for Falcon to
-    close the socket with it.
+    Falcon picks a handler by exception type alone, so WebSocket errors arrive
+    here too, with no response.
     """
     if resp is None:
-        raise exc
+        _reject_websocket(req, exc)
     resp.status = exc.status
     resp.media = {"title": exc.title, "description": exc.description}
 
 
+def _reject_websocket(req: Request, exc: HTTPError) -> typing.NoReturn:
+    """Raise ``exc`` again, for Falcon to close the socket with it."""
+    _logger.warning(
+        "operation=websocket_http_error status=%s title=%r path=%s",
+        exc.status_code,
+        exc.title,
+        req.path,
+    )
+    raise exc
+
+
 async def handle_unexpected_error(
     req: Request,
-    resp: Response,
+    resp: Response | None,
     exc: BaseException,
     params: dict[str, typing.Any],
+    ws: WebSocket | None = None,
 ) -> None:
-    """Handle uncaught exceptions with a generic JSON payload."""
-    _logger.error("unhandled error", exc_info=exc)
+    """Handle uncaught exceptions with a generic JSON payload.
+
+    A WebSocket has no response, so it is closed as an internal error.
+    """
+    _logger.error("unhandled error category=%s", type(exc).__name__, exc_info=exc)
+    if resp is None:
+        if ws is not None:
+            await ws.close(_WS_INTERNAL_ERROR)
+        return
     resp.status = HTTPStatus.INTERNAL_SERVER_ERROR
     resp.media = {
         "title": (

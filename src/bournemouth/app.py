@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import functools
 import os
 import typing
 
@@ -33,6 +34,9 @@ from .resources import (
     OpenRouterTokenResource,
 )
 from .session import SessionManager
+from .websocket_route import PerConnectionWebSocket
+
+_CHAT_WS_PATH = "/ws/chat"
 
 
 class MissingDependencyError(ValueError):
@@ -41,26 +45,6 @@ class MissingDependencyError(ValueError):
     def __init__(self, dependency_name: str) -> None:
         """Build the error message that names the missing dependency."""
         super().__init__(f"{dependency_name} is required")
-
-
-class _PerConnectionWebSocket:
-    """Serve a Falcon WebSocket route with one resource per connection.
-
-    ``falcon-pachinko`` only records WebSocket routes; Falcon's router has to
-    be given a responder for the path as well.
-    """
-
-    def __init__(self, app: asgi.App, path: str) -> None:
-        """Remember the application and the path it registered."""
-        self._app = app
-        self._path = path
-
-    async def on_websocket(self, req: asgi.Request, ws: asgi.WebSocket) -> None:
-        """Hand the connection to a resource of its own."""
-        # ``install`` adds the method at run time, so the type does not show it.
-        app = typing.cast("typing.Any", self._app)
-        resource = app.create_websocket_resource(self._path)
-        await resource.on_websocket(req, ws)
 
 
 class PachinkoApp(asgi.App):  # pyright: ignore[reportUntypedBaseClass]
@@ -132,13 +116,18 @@ def create_app(
     )
     app.add_route("/chat/state", ChatStateResource(service, db_session_factory))
     app_with_ws.add_websocket_route(
-        "/ws/chat",
+        _CHAT_WS_PATH,
         ChatWsPachinkoResource,
         service,
         db_session_factory,
         stream_answer_func=chat_stream_answer,
     )
-    app.add_route("/ws/chat", _PerConnectionWebSocket(app, "/ws/chat"))
+    app.add_route(
+        _CHAT_WS_PATH,
+        PerConnectionWebSocket(
+            functools.partial(app_with_ws.create_websocket_resource, _CHAT_WS_PATH)
+        ),
+    )
     app.add_route("/auth/openrouter-token", OpenRouterTokenResource(db_session_factory))
     app.add_route("/health", HealthResource())
     app.add_route("/login", LoginResource(session, user, password))

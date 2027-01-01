@@ -220,7 +220,9 @@ async def test_websocket_multiplexes_requests(
 @pytest.mark.timeout(5)
 @pytest.mark.asyncio
 async def test_websocket_on_an_unknown_path_is_closed_as_not_found(
-    app: asgi.App, conductor: testing.ASGIConductor
+    app: asgi.App,
+    conductor: testing.ASGIConductor,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """An HTTP error on a WebSocket closes it with the matching code."""
     async with AsyncClient(
@@ -236,3 +238,28 @@ async def test_websocket_on_an_unknown_path_is_closed_as_not_found(
             pass
 
     assert closed.value.code == 3404, "expected the socket to close as not found"
+    assert "operation=websocket_http_error status=404" in caplog.text, (
+        "expected the rejection to be logged"
+    )
+
+
+@pytest.mark.timeout(5)
+@pytest.mark.asyncio
+async def test_websocket_closes_as_internal_error_on_malformed_input(
+    app: asgi.App, conductor: testing.ASGIConductor
+) -> None:
+    """A failure inside the resource closes the socket instead of crashing."""
+    async with AsyncClient(
+        transport=ASGITransport(app=typing.cast("typing.Any", app)),
+        base_url="https://test",
+    ) as client:
+        cookie = await _login(client)
+
+    async with conductor.simulate_ws(
+        "/ws/chat", headers={"cookie": f"session={cookie}"}
+    ) as ws:
+        await ws.send_text("{")
+        with pytest.raises(falcon.WebSocketDisconnected) as closed:
+            await ws.receive_text()
+
+    assert closed.value.code == 1011, "expected an internal-error close"
