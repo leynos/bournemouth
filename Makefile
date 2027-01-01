@@ -99,8 +99,10 @@ markdownlint: tools ## Lint Markdown files
 nixie: tools ## Validate Mermaid diagrams
 	find . -type f -name '*.md' -not -path './target/*' -print0 | xargs -0 $(NIXIE)
 
+PYTEST_XDIST_WORKERS ?= auto
+
 test: build ## Run tests
-	$(UV_GATE) run -- pytest -v
+	$(UV_GATE) run -- pytest -v -n $(PYTEST_XDIST_WORKERS)
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?##' $(MAKEFILE_LIST) | \

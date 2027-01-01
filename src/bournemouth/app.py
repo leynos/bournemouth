@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import functools
 import os
 import typing
 
@@ -33,6 +34,9 @@ from .resources import (
     OpenRouterTokenResource,
 )
 from .session import SessionManager
+from .websocket_route import PerConnectionWebSocket
+
+_CHAT_WS_PATH = "/ws/chat"
 
 
 class MissingDependencyError(ValueError):
@@ -112,11 +116,17 @@ def create_app(
     )
     app.add_route("/chat/state", ChatStateResource(service, db_session_factory))
     app_with_ws.add_websocket_route(
-        "/ws/chat",
+        _CHAT_WS_PATH,
         ChatWsPachinkoResource,
         service,
         db_session_factory,
         stream_answer_func=chat_stream_answer,
+    )
+    app.add_route(
+        _CHAT_WS_PATH,
+        PerConnectionWebSocket(
+            functools.partial(app_with_ws.create_websocket_resource, _CHAT_WS_PATH)
+        ),
     )
     app.add_route("/auth/openrouter-token", OpenRouterTokenResource(db_session_factory))
     app.add_route("/health", HealthResource())

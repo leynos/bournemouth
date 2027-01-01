@@ -1,0 +1,47 @@
+name: Test
+
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UV_PYTHON: "3.13"
+      # Compile on install, so no test pays for it inside its one-second limit.
+      UV_COMPILE_BYTECODE: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@eb1897b8dc4b5d5bfe39a428a8f2304605e0983c # v7.0.0
+
+      # `make test` checks that these are present before it runs. pytest is the
+      # version in uv.lock; ruff and ty are not pinned in this repository, so
+      # they take the estate's current versions.
+      - name: Install the Python gate tools
+        run: |
+          uv tool install ruff==0.17.8
+          uv tool install ty==0.0.56
+          uv tool install pytest==8.4.0
+
+      - name: Check that the lockfile matches the manifest
+        run: uv lock --check
+
+      # `tools` only needs these names to resolve; `make test` runs none of
+      # them.
+      - name: Test
+        run: make test MDTABLEFIX=true MDLINT=true NIXIE=true
