@@ -25,7 +25,6 @@ jobs:
       id-token: write  # OIDC workflow-source resolution
     uses: leynos/shared-actions/.github/workflows/mutation-mutmut.yml@cf35217c1372ad9ab76a841fb642b84ee3b98da7
     with:
-      extra-args: "bournemouth.chat_utils.*"
       # The Makefile tests need mdtablefix on PATH.
       setup-commands: |
         cargo install --locked mdtablefix
