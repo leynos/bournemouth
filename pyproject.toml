@@ -132,3 +132,6 @@ convention = "numpy"
 asyncio_default_fixture_loop_scope = "function"
 timeout = 1
 
+[tool.mutmut]
+source_paths = ["src/bournemouth/", "src/"]
+pytest_add_cli_args_test_selection = ["tests/"]
