@@ -135,3 +135,5 @@ timeout = 1
 [tool.mutmut]
 source_paths = ["src/bournemouth/"]
 pytest_add_cli_args_test_selection = ["tests/"]
+# This file runs the Makefile, whose variables need the repository's CLI tools.
+pytest_add_cli_args = ["--deselect", "tests/test_uv_gate_wiring.py"]
