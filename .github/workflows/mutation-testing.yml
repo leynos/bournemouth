@@ -27,6 +27,9 @@ jobs:
       id-token: write  # OIDC workflow-source resolution
     uses: leynos/shared-actions/.github/workflows/mutation-mutmut.yml@cf35217c1372ad9ab76a841fb642b84ee3b98da7
     with:
+      # The Makefile tests need mdtablefix on PATH.
+      setup-commands: |
+        cargo install --locked mdtablefix
       paths: "src/bournemouth/"
 
   # Raise an issue when a scheduled run fails, and comment on it while it stays
