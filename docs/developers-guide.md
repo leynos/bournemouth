@@ -31,3 +31,10 @@ Falcon picks an error handler by exception type alone, so the handlers in
 `HTTPError` is raised again, and Falcon closes the socket with 3000 plus the
 status; any other error closes it with 1011. A rejected connection is logged as
 `operation=websocket_http_error` with its status, title and path.
+
+## Mutation testing
+
+`.github/workflows/mutation-testing.yml` runs mutmut daily over what changed,
+and over everything when started by hand, through the shared `shared-actions`
+workflow. It is informational: a surviving mutant points at a test gap and
+blocks nothing.
